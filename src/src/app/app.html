@@ -455,7 +455,7 @@
                       </select>
                       <select class="new-client-input new-client-select" [ngModel]="stavbaParcelValue(index, 'buildingNumberType')" (ngModelChange)="setStavbaParcelValue(index, 'buildingNumberType', $event)" [attr.aria-label]="'Označení budovy ' + (index + 1)">
                         <option value="">Označení</option>
-                        <option *ngFor="let option of stavbaBuildingNumberOptions()" [value]="option">{{ option }}</option>
+                         <option *ngFor="let option of stavbaBuildingNumberOptions()" [value]="option">{{ option === 'Číslo popisné' ? 'č. p.' : option === 'Číslo evidenční' ? 'č. ev.' : option }}</option>
                       </select>
                       <input type="text" class="new-client-input" [ngModel]="stavbaParcelValue(index, 'buildingNumber')" (ngModelChange)="setStavbaParcelValue(index, 'buildingNumber', $event)" placeholder="číslo budovy" [attr.aria-label]="'Číslo budovy ' + (index + 1)" />
                       <input type="text" class="new-client-input" [ngModel]="stavbaParcelValue(index, 'area')" (ngModelChange)="setStavbaParcelValue(index, 'area', $event)" (blur)="formatStavbaParcelArea(index)" placeholder="m²" inputmode="numeric" />
@@ -762,13 +762,15 @@
                           <button type="button" class="room-inclusion-toggle" [class.open]="isRoomInclusionMenuOpen(room, unit)" [attr.aria-expanded]="isRoomInclusionMenuOpen(room, unit)" [attr.aria-label]="'Započteno do: ' + room" title="Započteno do:" (click)="toggleRoomInclusionMenu($event, room, unit); $event.stopPropagation()">▾</button>
                         </span>
                       </ng-container>
-                      <button *ngIf="option === '__separator__4'" type="button" class="new-client-toggle-btn" [class.active]="!!propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit))" [class.room-inclusion-deviated]="propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)) && isProstoryRoomListDeviated(propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim(), unit)" (click)="setPropertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit), propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)) ? '' : ' ')">dopsat vlastní</button>
-                      <span class="room-option-with-menu room-custom-accessory-cell" *ngIf="option === '__separator__4' && propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit))">
-                        <input type="text" class="new-client-input new-client-custom-type-input" [ngModel]="propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim()" (ngModelChange)="setPropertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit), $event)" placeholder="doplňte vlastní možnost" />
-                        <button type="button" class="room-inclusion-toggle" [class.open]="isRoomInclusionMenuOpen(propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim(), unit)" [attr.aria-expanded]="isRoomInclusionMenuOpen(propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim(), unit)" [attr.aria-label]="'Započteno do: ' + propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim()" title="Započteno do:" (click)="toggleRoomInclusionMenu($event, propertyTabFieldValue('prostory', prostoryKey('Další prostory vlastní', unit)).trim(), unit); $event.stopPropagation()">▾</button>
-                      </span>
+                      <button *ngIf="option === '__separator__4'" type="button" class="new-client-toggle-btn" (click)="addCustomProstoryRoom(unit)">dopsat vlastní</button>
                     </ng-container>
                   </ng-container>
+                </div>
+                <div class="room-custom-rooms" *ngIf="customProstoryRooms(unit).length">
+                  <span class="room-custom-room-chip" *ngFor="let customRoom of customProstoryRooms(unit); let customRoomIndex = index; trackBy: trackByIndex">
+                    <input type="text" class="new-client-input" [ngModel]="customRoom" (ngModelChange)="updateCustomProstoryRoom(customRoomIndex, $event, unit)" placeholder="název místnosti" [attr.aria-label]="'Vlastní místnost ' + (customRoomIndex + 1)" />
+                    <button type="button" class="room-custom-room-remove" [attr.aria-label]="'Smazat vlastní místnost ' + (customRoom || (customRoomIndex + 1))" title="Smazat místnost" (click)="removeCustomProstoryRoom(customRoomIndex, unit)">×</button>
+                  </span>
                 </div>
               </article>
 
@@ -877,6 +879,10 @@
                           <input type="text" class="new-client-input" [ngModel]="prostoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', owner)" (ngModelChange)="setProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', $event, owner)" (blur)="formatProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', owner)" placeholder="vzadu (F)" inputmode="decimal" />
                         </div>
                       </article>
+                      <article class="new-client-field-card new-client-field-card-full">
+                        <label class="new-client-label" [attr.for]="'garage-note-' + owner">{{ prostoryUnitLabel('Poznámka ke garáži', owner) }}</label>
+                        <textarea class="new-client-input new-client-textarea auto-grow-textarea" rows="2" [id]="'garage-note-' + owner" [ngModel]="propertyTabFieldValue('prostory', prostoryKey('Poznámka ke garáži', owner))" (input)="autosizeNewClientTextarea($event)" (ngModelChange)="setPropertyTabFieldValue('prostory', prostoryKey('Poznámka ke garáži', owner), $event)" placeholder="poznámka ke garáži"></textarea>
+                      </article>
                     </div>
                   </ng-container>
                 </div>
@@ -948,14 +954,18 @@
                            <input type="text" class="new-client-input" [ngModel]="prostoryDimensionValue('Místnost garáže (C x D)', 'second', owner)" (ngModelChange)="setProstoryDimensionValue('Místnost garáže (C x D)', 'second', $event, owner)" (blur)="formatProstoryDimensionValue('Místnost garáže (C x D)', 'second', owner)" placeholder="hloubka (D)" inputmode="decimal" />
                          </div>
                        </article>
-                       <article class="new-client-field-card">
-                         <label class="new-client-label">{{ prostoryUnitLabel('Výška stropu (vpředu x vzadu) (E x F)', owner) }}</label>
+                        <article class="new-client-field-card">
+                          <label class="new-client-label">{{ prostoryUnitLabel('Výška stropu (vpředu x vzadu) (E x F)', owner) }}</label>
                          <div class="new-client-room-pair-row">
                            <input type="text" class="new-client-input" [ngModel]="prostoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'first', owner)" (ngModelChange)="setProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'first', $event, owner)" (blur)="formatProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'first', owner)" placeholder="vpředu (E)" inputmode="decimal" />
                            <div class="new-client-room-times">x</div>
                            <input type="text" class="new-client-input" [ngModel]="prostoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', owner)" (ngModelChange)="setProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', $event, owner)" (blur)="formatProstoryDimensionValue('Výška stropu garáže (vpředu x vzadu) (E x F)', 'second', owner)" placeholder="vzadu (F)" inputmode="decimal" />
-                         </div>
-                       </article>
+                          </div>
+                        </article>
+                        <article class="new-client-field-card new-client-field-card-full">
+                          <label class="new-client-label" [attr.for]="'garage-note-standalone-' + owner">{{ prostoryUnitLabel('Poznámka ke garáži', owner) }}</label>
+                          <textarea class="new-client-input new-client-textarea auto-grow-textarea" rows="2" [id]="'garage-note-standalone-' + owner" [ngModel]="propertyTabFieldValue('prostory', prostoryKey('Poznámka ke garáži', owner))" (input)="autosizeNewClientTextarea($event)" (ngModelChange)="setPropertyTabFieldValue('prostory', prostoryKey('Poznámka ke garáži', owner), $event)" placeholder="poznámka ke garáži"></textarea>
+                        </article>
                      </div>
                    </ng-container>
                  </div>
@@ -969,7 +979,7 @@
             </div>
             <ng-template #sharedDispoziceAccessories>
               <section class="dispozice-shared-accessories dispozice-shared-panel new-client-field-card-full dispozice-right-column">
-                <button type="button" class="dispozice-unit-header" id="dispozice-equipment-header" [attr.aria-expanded]="isDispoziceSharedSectionOpen('equipment')" aria-controls="dispozice-equipment-body" (click)="toggleDispoziceSharedSection('equipment')"><span>SAMOSTATNĚ STOJÍCÍ</span><span aria-hidden="true">{{ isDispoziceSharedSectionOpen('equipment') ? '▾' : '▸' }}</span></button>
+                <button type="button" class="dispozice-unit-header" id="dispozice-equipment-header" [attr.aria-expanded]="isDispoziceSharedSectionOpen('equipment')" aria-controls="dispozice-equipment-body" (click)="toggleDispoziceSharedSection('equipment')"><span>VEDLEJŠÍ STAVBY</span><span aria-hidden="true">{{ isDispoziceSharedSectionOpen('equipment') ? '▾' : '▸' }}</span></button>
                 <div id="dispozice-equipment-body" class="dispozice-shared-panel-body" role="region" aria-labelledby="dispozice-equipment-header" *ngIf="isDispoziceSharedSectionOpen('equipment')">
                 <article class="new-client-field-card">
                   <div class="new-client-toggle-row">
@@ -977,8 +987,8 @@
                   </div>
                 </article>
                 <article class="new-client-field-card">
-                  <div class="new-client-label new-client-label-with-switch"><span>Poznámka k samostatně stojícímu vybavení</span><input type="checkbox" class="buyer-info-switch" [checked]="isPropertyBuyerInfoFieldVisible('prostory', 'Poznámka k příslušenství mimo jednotku')" (click)="$event.stopPropagation()" (change)="togglePropertyBuyerInfoFieldVisibility('prostory', 'Poznámka k příslušenství mimo jednotku')" title="Zobrazuje se v tiskové sestavě pro zájemce" /></div>
-                  <textarea class="new-client-input new-client-textarea auto-grow-textarea" rows="2" [ngModel]="propertyTabFieldValue('prostory', 'Poznámka k příslušenství mimo jednotku')" (input)="autosizeNewClientTextarea($event)" (ngModelChange)="setPropertyTabFieldValue('prostory', 'Poznámka k příslušenství mimo jednotku', $event)" placeholder="poznámka k samostatně stojícímu vybavení"></textarea>
+                  <div class="new-client-label new-client-label-with-switch"><span>Poznámka k vedlejším stavbám</span><input type="checkbox" class="buyer-info-switch" [checked]="isPropertyBuyerInfoFieldVisible('prostory', 'Poznámka k příslušenství mimo jednotku')" (click)="$event.stopPropagation()" (change)="togglePropertyBuyerInfoFieldVisibility('prostory', 'Poznámka k příslušenství mimo jednotku')" title="Zobrazuje se v tiskové sestavě pro zájemce" /></div>
+                  <textarea class="new-client-input new-client-textarea auto-grow-textarea" rows="2" [ngModel]="propertyTabFieldValue('prostory', 'Poznámka k příslušenství mimo jednotku')" (input)="autosizeNewClientTextarea($event)" (ngModelChange)="setPropertyTabFieldValue('prostory', 'Poznámka k příslušenství mimo jednotku', $event)" placeholder="poznámka k vedlejším stavbám"></textarea>
                 </article>
                 </div>
               </section>
@@ -1111,6 +1121,24 @@
               </div>
               </section>
             </div>
+
+            <section class="dispozice-shared-panel new-client-field-card-full reconstruction-section" *ngIf="isActivePropertyTab('rekonstrukce')">
+              <div class="new-client-label">Oblasti rekonstrukce</div>
+              <div class="new-client-toggle-row reconstruction-options">
+                <button type="button" class="new-client-toggle-btn" *ngFor="let area of reconstructionAreaOptions(); trackBy: trackByValue" [class.active]="hasReconstructionArea(area)" (click)="toggleReconstructionArea(area)">{{ area }}</button>
+              </div>
+              <div class="reconstruction-area-list">
+                <div class="reconstruction-area-row" *ngFor="let area of reconstructionAreaOptions(); trackBy: trackByValue" [hidden]="!hasReconstructionArea(area)">
+                  <strong>{{ area }}</strong>
+                  <input type="text" class="new-client-input" [ngModel]="propertyTabFieldValue('rekonstrukce', reconstructionField(area, 'rok'))" (ngModelChange)="setPropertyTabFieldValue('rekonstrukce', reconstructionField(area, 'rok'), $event)" placeholder="rok" inputmode="numeric" [attr.aria-label]="area + ' – rok rekonstrukce'" />
+                  <input type="text" class="new-client-input" [ngModel]="propertyTabFieldValue('rekonstrukce', reconstructionField(area, 'informace'))" (ngModelChange)="setPropertyTabFieldValue('rekonstrukce', reconstructionField(area, 'informace'), $event)" placeholder="informace o rekonstrukci" [attr.aria-label]="area + ' – informace o rekonstrukci'" />
+                </div>
+              </div>
+              <article class="new-client-field-card new-client-field-card-full reconstruction-note">
+                <div class="new-client-label new-client-label-with-switch"><label for="reconstruction-note">Poznámka k rekonstrukcím</label><input type="checkbox" class="buyer-info-switch" [checked]="isPropertyBuyerInfoFieldVisible('rekonstrukce', 'Poznámka k rekonstrukcím')" (click)="$event.stopPropagation()" (change)="togglePropertyBuyerInfoFieldVisibility('rekonstrukce', 'Poznámka k rekonstrukcím')" title="Zobrazuje se v tiskové sestavě pro zájemce" /></div>
+                <textarea id="reconstruction-note" class="new-client-input new-client-textarea auto-grow-textarea" rows="3" [ngModel]="propertyTabFieldValue('rekonstrukce', 'Poznámka k rekonstrukcím')" (input)="autosizeNewClientTextarea($event)" (ngModelChange)="setPropertyTabFieldValue('rekonstrukce', 'Poznámka k rekonstrukcím', $event)" placeholder="poznámka k rekonstrukcím"></textarea>
+              </article>
+            </section>
 
             <div class="new-client-grid two-up" *ngIf="isActivePropertyTab('strecha')">
               <article class="new-client-field-card">

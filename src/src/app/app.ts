@@ -812,6 +812,7 @@ const PROSTORY_ROOM_LIST_OPTIONS: string[] = [
   'Koupelna s toaletou',
   'Samostatná toaleta',
   'Technická místnost',
+  'Dílna',
   'Půda',
   `${PROSTORY_ROOM_GROUP_SEPARATOR_PREFIX}4`,
   'Nepodsklepený', 'Sklep', 'Garáž', 'Sauna', 'dopsat vlastní'
@@ -828,6 +829,13 @@ const PROPERTY_PRINT_LONG_VALUE_LENGTH = 55;
 const MORTGAGE_DETAIL_FIELDS = ['Zbývající částka úvěru', 'Způsob vypořádání hypotéky'];
 
 const PROSTORY_CELLAR_TYPE_OPTIONS: string[] = ['Zděný sklep', 'Sklepní kóje', 'Částečně podsklepený', 'Celopodsklepený'];
+
+const RECONSTRUCTION_AREAS = [
+  'Příjezdová cesta', 'Koupelna', 'Kuchyně', 'Šatna', 'Ložnice', 'Pracovna', 'Obývací pokoj', 'Dětský pokoj',
+  'Bytové jádro', 'Střecha', 'Okna', 'Dveře', 'Podlahy', 'Elektřina', 'Rozvody vody', 'Rozvody plynu',
+  'Kanalizace', 'Topení', 'Ohřev vody', 'Fasáda', 'Zateplení', 'Rozvody odpadu', 'Komín', 'Základy',
+  'Schodiště', 'Balkon / terasa', 'Plot', 'Garáž', 'Jiné'
+];
 
 const PROSTORY_CELLAR_SIDES_OPTIONS: string[] = ['1 strana', '2 stran', '3 stran', '4 stran'];
 
@@ -890,6 +898,7 @@ const PROPERTY_SECTION_TABS: Array<{ key: NewPropertyTabKey; label: string }> = 
   { key: 'socialni-zazemi', label: 'SOCIÁLNÍ ZÁZEMÍ' },
   { key: 'bezbarierovost', label: 'BEZBARIÉROVOST' },
   { key: 'strecha', label: 'STŘECHA' },
+  { key: 'rekonstrukce', label: 'REKONSTRUKCE' },
   { key: 'okna', label: 'OKNA A DVEŘE' },
   { key: 'podlahy', label: 'PODLAHY' },
   { key: 'dotace', label: 'DOTACE' },
@@ -928,6 +937,7 @@ const PROPERTY_TAB_FIELDS: Partial<Record<NewPropertyTabKey, string[]>> = {
   'socialni-zazemi': [],
   garaz: ['Typ garáže', 'Kapacita garáže', 'Garážové stání', 'Šířka vjezdu', 'Typ vrat'],
   strecha: [],
+  rekonstrukce: [],
   okna: [],
   podlahy: [],
   dotace: [],
@@ -1352,6 +1362,7 @@ type NewPropertyTabKey =
   | 'prostory'
   | 'garaz'
   | 'strecha'
+  | 'rekonstrukce'
   | 'okna'
   | 'podlahy'
   | 'dotace'
@@ -4233,6 +4244,11 @@ export class App {
     return PROPERTY_TAB_FIELDS[tab] || [];
   }
 
+  protected reconstructionAreaOptions(): string[] { return RECONSTRUCTION_AREAS; }
+  protected toggleReconstructionArea(area: string): void { this.togglePropertyTabMultiValue('rekonstrukce', 'Oblasti rekonstrukce', area); }
+  protected hasReconstructionArea(area: string): boolean { return this.hasPropertyTabMultiValue('rekonstrukce', 'Oblasti rekonstrukce', area); }
+  protected reconstructionField(area: string, part: 'rok' | 'informace'): string { return `${area} – ${part === 'rok' ? 'rok' : 'informace'}`; }
+
   protected propertyTabFieldValue(tab: NewPropertyTabKey, field: string): string {
     if (tab === 'makler') return this.normalizedPropertyTabCollection().makler?.[field] || '';
     if (tab === 'podlahy') return this.normalizedPropertyTabCollection().podlahy?.[field] || '';
@@ -6557,9 +6573,48 @@ export class App {
 
   protected selectedProstoryListOptions(unit = ''): string[] {
     const rooms = this.propertyTabMultiValues('prostory', this.prostoryKey('Seznam místností', unit)).filter(room => !PROSTORY_UNIT_ACCESSORY_VALUES.includes(room));
-    const custom = (this.propertyTabFieldValue('prostory', this.prostoryKey('Další prostory vlastní', unit)) || '').trim();
-    const customRooms = custom ? [custom] : [];
+    const customRooms = this.customProstoryRoomNames(unit).filter(room => room.trim());
     return [...new Set([...rooms.map(room => this.normalizeLegacyProstoryRoom(room)), ...this.selectedProstoryAccessories(unit), ...customRooms])];
+  }
+
+  protected customProstoryRooms(unit = ''): string[] {
+    return this.readCustomProstoryRooms(unit);
+  }
+
+  protected addCustomProstoryRoom(unit = ''): void {
+    this.writeCustomProstoryRooms(unit, [...this.readCustomProstoryRooms(unit), '']);
+  }
+
+  protected updateCustomProstoryRoom(index: number, name: string, unit = ''): void {
+    const rooms = this.readCustomProstoryRooms(unit);
+    if (index < 0 || index >= rooms.length) return;
+    rooms[index] = name;
+    this.writeCustomProstoryRooms(unit, rooms);
+  }
+
+  protected removeCustomProstoryRoom(index: number, unit = ''): void {
+    const rooms = this.readCustomProstoryRooms(unit);
+    if (index < 0 || index >= rooms.length) return;
+    rooms.splice(index, 1);
+    this.writeCustomProstoryRooms(unit, rooms);
+  }
+
+  private customProstoryRoomNames(unit = ''): string[] {
+    return this.readCustomProstoryRooms(unit).map(room => room.trim()).filter(Boolean);
+  }
+
+  private readCustomProstoryRooms(unit = ''): string[] {
+    const raw = (this.propertyTabFieldValue('prostory', this.prostoryKey('Další prostory vlastní', unit)) || '').trim();
+    if (!raw) return [];
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.every(room => typeof room === 'string')) return parsed;
+    } catch { /* Support values saved by the previous single-custom-room control. */ }
+    return [raw];
+  }
+
+  private writeCustomProstoryRooms(unit: string, rooms: string[]): void {
+    this.setPropertyTabFieldValue('prostory', this.prostoryKey('Další prostory vlastní', unit), rooms.length ? JSON.stringify(rooms) : '');
   }
 
   protected selectedProstoryAccessories(unit = ''): string[] {
@@ -11573,6 +11628,19 @@ export class App {
             .map((part) => this.propertyPrintSectionHtml(part.label, part.rows.map((row) => this.brokerInfoSimpleRow(row.label, row.value, row.field === '@room-note' ? false : row.fullWidth)).join('')))
             .join('');
         }
+        if (tab.key === 'rekonstrukce') {
+          const values = draft.tabValues?.rekonstrukce || {};
+          const selected = (values['Oblasti rekonstrukce'] || '').split('|').filter(Boolean);
+          const rows = selected.map(area => {
+            const details = [values[`${area} – rok`], values[`${area} – informace`]].map(value => (value || '').trim()).filter(Boolean);
+            return this.brokerInfoSimpleRow(area, details.join(' — '));
+          });
+          const note = (values['Poznámka k rekonstrukcím'] || '').trim();
+          if (note && (includeExcluded || this.isPropertyBuyerInfoFieldVisible('rekonstrukce', 'Poznámka k rekonstrukcím'))) {
+            rows.push(this.brokerInfoSimpleRow('Poznámka k rekonstrukcím', note, true));
+          }
+          return rows.length ? this.propertyPrintSectionHtml(tab.label, rows.join('')) : '';
+        }
         if (tab.key === 'socialni-zazemi' && this.hasMultipleDispoziceUnits()) {
           return this.socialniZazemiSummarySections(draft.tabValues?.['socialni-zazemi'] || {}, includeExcluded)
             .map((part) => this.propertyPrintSectionHtml(part.label, part.rows.map((row) => this.brokerInfoSimpleRow(row.label, row.value)).join('')))
@@ -11780,7 +11848,7 @@ export class App {
   }
 
   private isLengthLimitedPropertyNote(label: string): boolean {
-    return /^poznámka k dispozici(?: |$)/i.test(label) || /^poznámka k samostatně stojícímu vybavení$/i.test(label);
+    return /^poznámka k dispozici(?: |$)/i.test(label) || /^poznámka k vedlejším stavbám$/i.test(label);
   }
 
   private isFullWidthPropertyPrintLabel(label: string, value = ''): boolean {
@@ -11847,8 +11915,8 @@ export class App {
   }
 
   private prostoryPrintLabel(field: string): string {
-    if (field === 'Příslušenství nemovitosti') return 'Samostatně stojící';
-    if (field === 'Poznámka k příslušenství mimo jednotku') return 'Poznámka k samostatně stojícímu vybavení';
+    if (field === 'Příslušenství nemovitosti') return 'Vedlejší stavby';
+    if (field === 'Poznámka k příslušenství mimo jednotku') return 'Poznámka k vedlejším stavbám';
     return field.replace(/^Dispozice jednotky(?= [A-Z]$|$)/, 'Dispozice');
   }
 
@@ -11905,7 +11973,7 @@ export class App {
     }
     const sharedRows = allRows.filter((row) => unitOf(row.field) === '@shared');
     const accessoryRows = sharedRows.filter((row) => row.field !== 'Poznámka k dispozici');
-    if (accessoryRows.length) sections.push({ label: 'SAMOSTATNĚ STOJÍCÍ', rows: this.orderPropertyPrintRows('prostory', accessoryRows) });
+    if (accessoryRows.length) sections.push({ label: 'VEDLEJŠÍ STAVBY', rows: this.orderPropertyPrintRows('prostory', accessoryRows) });
     const layoutNote = sharedRows.filter((row) => row.field === 'Poznámka k dispozici');
     if (layoutNote.length) sections.push({ label: 'POZNÁMKA K DISPOZICI', rows: layoutNote });
     return sections;
@@ -11992,7 +12060,7 @@ export class App {
       if (rows.length) sections.push(this.propertyPrintSectionHtml(this.dispoziceUnitPrintTitle(unit), rows.map((row) => row.html).join('')));
     }
     const accessoryRows = sharedRows.filter((row) => row.field !== 'Poznámka k dispozici');
-    sections.push(this.propertyPrintSectionHtml('SAMOSTATNĚ STOJÍCÍ', this.orderPropertyPrintRows('prostory', accessoryRows).map((row) => row.html).join('')));
+    sections.push(this.propertyPrintSectionHtml('VEDLEJŠÍ STAVBY', this.orderPropertyPrintRows('prostory', accessoryRows).map((row) => row.html).join('')));
     const layoutNote = sharedRows.filter((row) => row.field === 'Poznámka k dispozici');
     if (layoutNote.length) sections.push(this.propertyPrintSectionHtml('POZNÁMKA K DISPOZICI', layoutNote.map((row) => row.html).join('')));
     return sections;
@@ -12204,8 +12272,6 @@ export class App {
       if (this.hasSelectedProstoryListOption('Nepodsklepený', unit)) accessoryDescriptions.unshift('Nepodsklepený');
       const customAccessory = this.prostoryAccessoryCustomValue(unit).trim();
       if (customAccessory) accessoryDescriptions.push(customAccessory);
-      const customRoomAccessory = this.propertyTabFieldValue('prostory', this.prostoryKey('Další prostory vlastní', unit)).trim();
-      if (customRoomAccessory) accessoryDescriptions.push(customRoomAccessory);
       const measuredRooms = this.hasRoomListDimensions(unit);
       add(this.prostoryKey('Seznam místností', unit), this.prostoryUnitLabel('Seznam místností', unit), roomDescriptions.join(measuredRooms ? '\n' : ', '), measuredRooms);
       add(this.prostoryKey('Příslušenství v jednotce', unit), this.prostoryUnitLabel('Další prostory', unit), accessoryDescriptions.join(', '));

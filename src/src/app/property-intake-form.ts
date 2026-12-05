@@ -102,9 +102,10 @@ export const PROPERTY_INTAKE_FORM: IntakeSection[] = [
       { kind: 'select', label: 'Sklep je zděný ze', field: 'Sklep je zděný ze', sources: ['prostoryCellarSidesOptions'] },
       { kind: 'multi', label: 'Materiál vrat', field: 'Materiál garážových vrat', sources: ['prostoryGarageDoorMaterialOptions'] },
       { kind: 'select', label: 'Otevírání vrat', field: 'Otevírání garážových vrat', sources: ['prostoryGarageDoorOpeningOptions'] },
+      { kind: 'text', label: 'Poznámka ke garáži', field: 'Poznámka ke garáži' },
       { kind: 'text', label: 'Poznámka k dispozici', field: 'Poznámka k dispozici' },
-      { kind: 'multi', label: 'Samostatně stojící vybavení', field: 'Příslušenství nemovitosti', sources: ['prostorySharedAccessoryOptions'] },
-      { kind: 'text', label: 'Poznámka k samostatně stojícímu vybavení', field: 'Poznámka k příslušenství mimo jednotku' },
+      { kind: 'multi', label: 'Vedlejší stavby', field: 'Příslušenství nemovitosti', sources: ['prostorySharedAccessoryOptions'] },
+      { kind: 'text', label: 'Poznámka k vedlejším stavbám', field: 'Poznámka k příslušenství mimo jednotku' },
     ],
   },
   {
@@ -167,6 +168,13 @@ export const PROPERTY_INTAKE_FORM: IntakeSection[] = [
     fields: [
       { kind: 'multi', label: 'Podlahy', field: 'Podlahy', sources: ['podlahyOptions'] },
       { kind: 'text', label: 'Poznámka k podlahám', field: 'Poznámka k podlahám' },
+    ],
+  },
+  {
+    key: 'rekonstrukce',
+    fields: [
+      { kind: 'multi', label: 'Oblasti rekonstrukce', field: 'Oblasti rekonstrukce', options: ['Příjezdová cesta', 'Koupelna', 'Kuchyně', 'Šatna', 'Ložnice', 'Pracovna', 'Obývací pokoj', 'Dětský pokoj', 'Bytové jádro', 'Střecha', 'Okna', 'Dveře', 'Podlahy', 'Elektřina', 'Rozvody vody', 'Rozvody plynu', 'Kanalizace', 'Topení', 'Ohřev vody', 'Fasáda', 'Zateplení', 'Rozvody odpadu', 'Komín', 'Základy', 'Schodiště', 'Balkon / terasa', 'Plot', 'Garáž', 'Jiné'] },
+      { kind: 'text', label: 'Poznámka k rekonstrukcím', field: 'Poznámka k rekonstrukcím' },
     ],
   },
   {

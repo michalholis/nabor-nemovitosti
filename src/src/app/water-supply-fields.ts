@@ -19,7 +19,7 @@ export const WATER_PROVIDER_OPTIONS = ['SMVaK'];
 const YES_NO = ['Ano', 'Ne'];
 const DOCUMENTED = ['Doloženo', 'Nedoloženo'];
 export const WATER_SUPPLY_CONTROLS: WaterSupplyControl[] = [
-  { label: 'Zdroj vody', field: 'Zdroj vody', kind: 'multi', options: WATER_SOURCE_OPTIONS, custom: true },
+  { label: 'Hlavní zdroj vody', field: 'Zdroj vody', kind: 'multi', options: WATER_SOURCE_OPTIONS, custom: true },
   { label: 'Stav napojení', field: 'Stav napojení', kind: 'select', options: WATER_CONNECTION_OPTIONS },
   { label: 'Umístění přípojky', field: 'Umístění přípojky', kind: 'multi', options: ['V domě', 'Na pozemku', 'Na hranici pozemku', 'Pouze v ulici'] },
   { label: 'Vodoměr', field: 'Vodoměr', kind: 'multi', options: WATER_METER_OPTIONS },

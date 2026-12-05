@@ -61,6 +61,10 @@ interface PrintHarness {
   prostoryUnitAccessoryOptions(): string[];
   prostoryUnitAccessoryChips(unit?: string): string[];
   prostorySharedAccessoryOptions(): string[];
+  customProstoryRooms(unit?: string): string[];
+  addCustomProstoryRoom(unit?: string): void;
+  updateCustomProstoryRoom(index: number, name: string, unit?: string): void;
+  removeCustomProstoryRoom(index: number, unit?: string): void;
   isProstoryCellarUnit(unit: string): boolean;
   toggleProstoryMultiValue(field: string, value: string, unit?: string): void;
   hasProstoryMultiValue(field: string, value: string, unit?: string): boolean;
@@ -2043,7 +2047,7 @@ describe('Property print fields', () => {
     expect(roomOptions).not.toContain('__separator__3');
     expect(roomOptions.slice(roomOptions.indexOf('Jídelna'), roomOptions.indexOf('__separator__4'))).toEqual([
       'Jídelna', 'Spíž', 'Komora', 'Šatna', 'Obytná místnost', 'Obývací pokoj', 'Obývací pokoj + kuchyně',
-      'Dětský pokoj', 'Pracovna', 'Ložnice', 'Koupelna', 'Koupelna s toaletou', 'Samostatná toaleta', 'Technická místnost', 'Půda'
+      'Dětský pokoj', 'Pracovna', 'Ložnice', 'Koupelna', 'Koupelna s toaletou', 'Samostatná toaleta', 'Technická místnost', 'Dílna', 'Půda'
     ]);
     expect(app.prostoryRoomGroupLabel('__separator__2')).toBe('Další místnosti');
     expect(app.prostoryRoomGroupLabel('__separator__4')).toBe('Další prostory');
@@ -2067,6 +2071,17 @@ describe('Property print fields', () => {
     expect(app.hasProstoryMultiValue('Příslušenství v jednotce', 'Sklep', 'B')).toBe(false);
     expect(app.hasProstoryMultiValue('Příslušenství nemovitosti', 'Pergola')).toBe(true);
     expect(app.hasProstoryMultiValue('Příslušenství v jednotce', 'Pergola', 'A')).toBe(false);
+  });
+
+  it('allows multiple custom room names to be added, edited and removed', () => {
+    const app = TestBed.createComponent(App).componentInstance as unknown as PrintHarness;
+    app.addCustomProstoryRoom('A');
+    app.updateCustomProstoryRoom(0, 'Dílna vlastní', 'A');
+    app.addCustomProstoryRoom('A');
+    app.updateCustomProstoryRoom(1, 'Ateliér', 'A');
+    expect(app.customProstoryRooms('A')).toEqual(['Dílna vlastní', 'Ateliér']);
+    app.removeCustomProstoryRoom(0, 'A');
+    expect(app.customProstoryRooms('A')).toEqual(['Ateliér']);
   });
 
   it('selects Sklep from the room list only for the unit it was clicked in', () => {
@@ -2361,9 +2376,9 @@ describe('Property print fields', () => {
       expect(cards.some(section => section.querySelector('h2')?.textContent === 'DISPOZICE')).toBe(false);
       expect(labels('DISPOZICE A')).toEqual(['Dispozice', 'Další prostory', 'Poznámka k dispozici']);
       expect(labels('DISPOZICE B')).toEqual(['Dispozice', 'Další prostory', 'Poznámka k dispozici']);
-      expect(labels('SAMOSTATNĚ STOJÍCÍ')).toEqual(['Samostatně stojící', 'Poznámka k samostatně stojícímu vybavení']);
-      expect(card('SAMOSTATNĚ STOJÍCÍ').textContent).toContain('Stodola za domem');
-      expect(card('SAMOSTATNĚ STOJÍCÍ').textContent).toContain('Pergola');
+      expect(labels('VEDLEJŠÍ STAVBY')).toEqual(['Vedlejší stavby', 'Poznámka k vedlejším stavbám']);
+      expect(card('VEDLEJŠÍ STAVBY').textContent).toContain('Stodola za domem');
+      expect(card('VEDLEJŠÍ STAVBY').textContent).toContain('Pergola');
       expect(cards.some(section => section.querySelector('h2')?.textContent === 'SOCIÁLNÍ ZÁZEMÍ')).toBe(false);
     }
     app.generateCurrentPropertyBlankForm();
@@ -2372,12 +2387,12 @@ describe('Property print fields', () => {
     const blankHeadings = [...blankDocument.querySelectorAll('main > section')].map(section => section.querySelector('h2')?.textContent);
     expect(blankHeadings).toContain('DISPOZICE A');
     expect(blankHeadings).toContain('DISPOZICE B');
-    expect(blankHeadings).toContain('SAMOSTATNĚ STOJÍCÍ');
+    expect(blankHeadings).toContain('VEDLEJŠÍ STAVBY');
     const blankCard = (label: string) => [...blankDocument.querySelectorAll('main > section')].find(section => section.querySelector('h2')?.textContent === label)!;
     const blankLabels = (label: string) => [...blankCard(label).querySelectorAll('.info-label')].map(element => element.textContent);
     expect(blankLabels('DISPOZICE A')).toContain('Další prostory');
     expect(blankLabels('DISPOZICE A')).not.toContain('Další prostory A');
-    expect(blankLabels('DISPOZICE A')).not.toContain('Samostatně stojící');
+    expect(blankLabels('DISPOZICE A')).not.toContain('Vedlejší stavby');
     expect(blank).toContain('Poznámka pro B');
     expect(blank).toContain('Stodola za domem');
     expect(blank).not.toContain('Příslušenství nemovitosti A');
